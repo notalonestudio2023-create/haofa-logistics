@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物流訂單排程表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --brand: #008b9e;
+  --brand-dark: #006e7f;
+  --brand-light: #e0f5f8;
+  --brand-mid: #b3e4eb;
+
+  --ink: #0d2b2f;
+  --ink2: #1a4a50;
+  --ink3: #4a7a82;
+  --ink4: #80b0b8;
+  --paper: #f5fbfc;
+  --paper2: #eaf6f8;
+  --paper3: #d5eef2;
+  --line: #c0dde2;
+  --line2: #a0cdd5;
+
+  --urgent-bg: #fff8e1;
+  --urgent-border: #f4c430;
+  --urgent-text: #7a5c00;
+
+  --danger-bg: #fde8e6;
+  --danger-border: #e05c4a;
+  --danger-text: #9b1f10;
+
+  --ok-bg: #e0f5f8;
+  --ok-border: #008b9e;
+  --ok-text: #005f6e;
+
+  --picked-bg: #e8f4f6;
+  --picked-border: #4aaab8;
+  --picked-text: #005f6e;
+
+  --pending-bg: #ffffff;
+  --pending-border: #c0dde2;
+
+  --star-red: #e03030;
+  --star-blue: #007a8c;
+  --smiley: #f4c430;
+
+  --font: 'Noto Sans TC', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  font-family: var(--font);
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+/* ─── TOP BAR ─── */
+.topbar {
+  background: var(--brand);
+  color: #fff;
+  padding: 0 24px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.topbar-icon {
+  width: 30px; height: 30px;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  font-weight: 900;
+}
+.topbar-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: rgba(255,255,255,0.9);
+}
+.topbar-date {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  margin-left: 4px;
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ─── STAT BAR ─── */
+.statbar {
+  background: var(--brand-dark);
+  border-bottom: 2px solid var(--brand-dark);
+  padding: 0 24px;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  overflow-x: auto;
+}
+.stat-block {
+  padding: 10px 20px;
+  border-right: 1px solid rgba(255,255,255,0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 100px;
+}
+.stat-block:last-child { border-right: none; }
+.stat-num {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+}
+.stat-label {
+  font-size: 10px;
+  color: rgba(255,255,255,0.65);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+.stat-block.danger .stat-num { color: #ffb3ab; }
+.stat-block.urgent .stat-num { color: #ffe082; }
+.stat-block.ok .stat-num     { color: #b3eef5; }
+.stat-block.picked .stat-num { color: #b3eef5; }
+
+.statbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.filter-group label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.7);
+  font-weight: 500;
+  white-space: nowrap;
+}
+select {
+  padding: 4px 24px 4px 8px;
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 4px;
+  background: rgba(255,255,255,0.15);
+  font-family: var(--font);
+  font-size: 12px;
+  color: #fff;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23fff'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+}
+select:focus { border-color: rgba(255,255,255,0.7); }
+select option { background: var(--brand-dark); color: #fff; }
+
+.view-toggle {
+  display: flex;
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.view-btn {
+  padding: 5px 10px;
+  background: rgba(255,255,255,0.1);
+  border: none;
+  border-right: 1px solid rgba(255,255,255,0.2);
+  cursor: pointer;
+  font-size: 13px;
+  color: rgba(255,255,255,0.7);
+  transition: background 0.15s;
+}
+.view-btn:last-child { border-right: none; }
+.view-btn.active {
+  background: rgba(255,255,255,0.25);
+  color: #fff;
+}
+
+/* ─── MAIN ─── */
+.main { padding: 16px 24px 40px; }
+
+/* ─── TODAY ALERT BANNER ─── */
+.today-banner {
+  background: var(--urgent-bg);
+  border: 1.5px solid var(--urgent-border);
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.today-banner-icon { font-size: 20px; }
+.today-banner-text { font-size: 13px; color: var(--urgent-text); font-weight: 600; }
+.today-banner-count {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--urgent-text);
+  font-weight: 600;
+}
+
+/* ─── TABLE VIEW ─── */
+.section {
+  margin-bottom: 20px;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--brand);
+}
+.section-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.section-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+.section-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink4);
+  background: var(--paper3);
+  border: 1px solid var(--line2);
+  padding: 1px 7px;
+  border-radius: 20px;
+}
+
+/* ─── TABLE ─── */
+.tbl-wrap {
+  overflow-x: auto;
+  border: 1.5px solid var(--line2);
+  border-radius: 8px;
+  background: var(--paper);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  min-width: 900px;
+}
+thead tr {
+  background: var(--paper3);
+  border-bottom: 2px solid var(--line2);
+}
+th {
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+th.center, td.center { text-align: center; }
+th.num, td.num { text-align: right; }
+
+tbody tr {
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--paper2); }
+
+td {
+  padding: 10px 12px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* row states */
+tr.row-danger { background: var(--danger-bg) !important; }
+tr.row-danger:hover { background: #f9d5d1 !important; }
+tr.row-urgent { background: var(--urgent-bg) !important; }
+tr.row-urgent:hover { background: #fff0b3 !important; }
+tr.row-done { opacity: 0.65; background: var(--ok-bg) !important; }
+tr.row-picked { opacity: 0.5; background: var(--picked-bg) !important; }
+
+/* cells */
+.cell-id {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink3);
+}
+.cell-channel {
+  font-weight: 600;
+  color: var(--ink);
+}
+.cell-date {
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.cell-deadline {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.deadline-today { color: #b35800; }
+.deadline-late  { color: var(--danger-text); }
+.deadline-ok    { color: var(--ink3); }
+
+.cell-qty {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+.cell-unit { color: var(--ink3); font-size: 11px; }
+
+.carrier-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--paper3);
+  border: 1px solid var(--line2);
+  color: var(--ink2);
+}
+
+.priority-star {
+  font-size: 14px;
+  cursor: help;
+}
+
+/* toggle checkboxes */
+.chk-wrap {
+  display: flex;
+  justify-content: center;
+}
+.chk {
+  width: 20px; height: 20px;
+  border: 2px solid var(--line2);
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  transition: all 0.15s;
+  background: #fff;
+  user-select: none;
+}
+.chk.done-chk { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok-text); }
+.chk.pick-chk { border-color: var(--picked-border); background: var(--picked-bg); color: var(--picked-text); }
+
+.cell-owner {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.owner-avatar {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cell-note {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink3);
+  font-size: 11px;
+}
+
+/* ─── KANBAN VIEW ─── */
+.kanban {
+  display: none;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  min-width: 900px;
+}
+.kanban.visible { display: grid; }
+
+.k-col {
+  background: var(--paper2);
+  border: 1.5px solid var(--line2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.k-col-head {
+  padding: 10px 14px;
+  border-bottom: 1.5px solid var(--line2);
+  background: var(--paper3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.k-col-icon { font-size: 15px; }
+.k-col-title { font-size: 12px; font-weight: 700; flex: 1; }
+.k-col-cnt {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: var(--brand);
+  color: #fff;
+  padding: 1px 7px;
+  border-radius: 20px;
+}
+.k-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 80px;
+}
+.k-card {
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: box-shadow 0.15s, border-color 0.15s;
+  position: relative;
+}
+.k-card:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.1); border-color: var(--line2); }
+.k-card.k-danger { border-left: 3px solid var(--danger-border); background: var(--danger-bg); }
+.k-card.k-urgent { border-left: 3px solid var(--urgent-border); background: var(--urgent-bg); }
+.k-card.k-done   { border-left: 3px solid var(--ok-border); opacity: 0.7; }
+.k-card.k-picked { border-left: 3px solid var(--picked-border); opacity: 0.55; }
+.k-card.k-normal { border-left: 3px solid var(--line2); }
+
+.k-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.k-channel { font-size: 13px; font-weight: 700; }
+.k-id { font-family: var(--mono); font-size: 10px; color: var(--ink4); }
+.k-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.k-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--paper3);
+  color: var(--ink2);
+  border: 1px solid var(--line2);
+  white-space: nowrap;
+}
+.k-deadline {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: auto;
+}
+.k-deadline.late { color: var(--danger-text); }
+.k-deadline.today { color: var(--urgent-text); }
+
+/* ─── MODAL ─── */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(15,14,12,0.55);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  backdrop-filter: blur(4px);
+}
+.overlay.on { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--paper);
+  border: 1.5px solid var(--line2);
+  border-radius: 10px;
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+  transform: translateY(12px);
+  transition: transform 0.2s;
+}
+.overlay.on .modal { transform: translateY(0); }
+.modal-head {
+  padding: 18px 22px 14px;
+  border-bottom: 1.5px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.modal-title { font-size: 18px; font-weight: 700; }
+.modal-sub { font-family: var(--mono); font-size: 11px; color: var(--ink4); margin-top: 2px; }
+.modal-x {
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--paper3);
+  border: 1px solid var(--line2);
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--ink3);
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.modal-x:hover { background: var(--line2); color: var(--ink); }
+.modal-body {
+  padding: 18px 22px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 20px;
+}
+.mf { display: flex; flex-direction: column; gap: 3px; }
+.mf.full { grid-column: 1/-1; }
+.mf-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--ink4); }
+.mf-val { font-size: 13px; font-weight: 500; }
+.mf-val.mono { font-family: var(--mono); font-size: 12px; }
+.modal-actions {
+  padding: 14px 22px 18px;
+  border-top: 1.5px solid var(--line);
+  display: flex;
+  gap: 10px;
+}
+.btn {
+  flex: 1;
+  padding: 9px 14px;
+  border-radius: 6px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all 0.15s;
+  text-align: center;
+}
+.btn-done { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+.btn-done:hover { background: #c6ecd4; }
+.btn-pick { background: var(--picked-bg); border-color: var(--picked-border); color: var(--picked-text); }
+.btn-pick:hover { background: #c5caee; }
+.btn-outline { background: var(--paper); border-color: var(--line2); color: var(--ink); }
+.btn-outline:hover { background: var(--paper3); }
+
+/* ─── EMPTY ─── */
+.empty { text-align: center; padding: 30px; color: var(--ink4); font-size: 12px; }
+.empty span { display: block; font-size: 24px; margin-bottom: 8px; opacity: 0.3; }
+
+@keyframes pulse2 {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+/* ─── TOAST ─── */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--ink);
+  color: #fff;
+  padding: 9px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 500;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 3px; }
+
+/* ─── MOBILE ─── */
+@media (max-width: 700px) {
+  .topbar { padding: 0 14px; }
+  .statbar { padding: 0 14px; }
+  .main { padding: 12px 14px 32px; }
+  .stat-block { min-width: 70px; padding: 8px 12px; }
+  .stat-num { font-size: 18px; }
+  .statbar-right { display: none; }
+  table { min-width: 700px; }
+  .modal-body { grid-template-columns: 1fr; }
+}
+
+/* ─── LOAD ANIMATION ─── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.section { animation: fadeUp 0.3s ease both; }
+.section:nth-child(2) { animation-delay: 0.05s; }
+.section:nth-child(3) { animation-delay: 0.10s; }
+.section:nth-child(4) { animation-delay: 0.15s; }
+
+/* table view / kanban view toggle */
+.table-view { display: block; }
+.table-view.hidden { display: none; }
+.kanban-wrap { overflow-x: auto; display: none; }
+.kanban-wrap.visible { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ─── TOP BAR ─── -->
+<div class="topbar">
+  <div class="topbar-left">
+    <!-- HAOFA LOGO -->
+    <svg height="26" viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0">
+      <text x="0" y="48" font-family="'Noto Sans TC','Arial Black',sans-serif" font-size="56" font-weight="900" letter-spacing="2" fill="white">HAOFA</text>
+    </svg>
+    <div style="width:1px;height:24px;background:rgba(255,255,255,0.3)"></div>
+    <span class="topbar-title">物流訂單排程表</span>
+    <span class="topbar-date" id="today-label"></span>
+  </div>
+  <div class="topbar-right">
+    <span style="font-size:11px;color:rgba(255,255,255,0.55);display:flex;align-items:center;gap:6px;">
+      <span style="width:7px;height:7px;border-radius:50%;background:#7fffb0;display:inline-block;animation:pulse2 2s infinite"></span>
+      Google Sheets 已連線
+    </span>
+    <button onclick="loadData()" style="padding:5px 12px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:4px;color:#fff;font-size:12px;cursor:pointer;font-family:var(--font);">↻ 更新</button>
+  </div>
+</div>
+
+<!-- ─── LOADING BAR ─── -->
+<div id="loading-bar" style="position:fixed;top:52px;left:0;height:3px;width:0;background:var(--brand-light);z-index:300;transition:width 0.4s ease,opacity 0.3s;"></div>
+
+<!-- ─── TOAST ─── -->
+<div id="toast"></div>
+
+<!-- ─── STAT BAR ─── -->
+<div class="statbar">
+  <div class="stat-block danger">
+    <div class="stat-num" id="s-late">0</div>
+    <div class="stat-label">⚠ 延遲未出</div>
+  </div>
+  <div class="stat-block urgent">
+    <div class="stat-num" id="s-today">0</div>
+    <div class="stat-label">🔔 今日截止</div>
+  </div>
+  <div class="stat-block">
+    <div class="stat-num" id="s-pending">0</div>
+    <div class="stat-label">📋 排程中</div>
+  </div>
+  <div class="stat-block ok">
+    <div class="stat-num" id="s-done">0</div>
+    <div class="stat-label">✅ 已完成</div>
+  </div>
+  <div class="stat-block picked">
+    <div class="stat-num" id="s-picked">0</div>
+    <div class="stat-label">🚛 已取件</div>
+  </div>
+  <div class="stat-block">
+    <div class="stat-num" id="s-qty-done">0</div>
+    <div class="stat-label">件 完成件數</div>
+  </div>
+  <div class="stat-block">
+    <div class="stat-num" id="s-qty-pick">0</div>
+    <div class="stat-label">件 物流已取</div>
+  </div>
+
+  <div class="statbar-right">
+    <div class="filter-group">
+      <label>通路</label>
+      <select id="f-channel" onchange="render()"><option value="">全部</option></select>
+    </div>
+    <div class="filter-group">
+      <label>人員</label>
+      <select id="f-owner" onchange="render()"><option value="">全部</option></select>
+    </div>
+    <div class="filter-group">
+      <label>狀態</label>
+      <select id="f-status" onchange="render()">
+        <option value="">全部</option>
+        <option value="late">延遲</option>
+        <option value="today">今日</option>
+        <option value="pending">排程中</option>
+        <option value="done">已完成</option>
+        <option value="picked">已取件</option>
+      </select>
+    </div>
+    <div class="view-toggle">
+      <button class="view-btn active" id="btn-table" onclick="switchView('table')">☰ 列表</button>
+      <button class="view-btn" id="btn-kanban" onclick="switchView('kanban')">⊞ 看板</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MAIN ─── -->
+<div class="main">
+
+  <!-- Today alert -->
+  <div class="today-banner" id="today-banner" style="display:none">
+    <div class="today-banner-icon">🔔</div>
+    <div class="today-banner-text">今天最晚出貨截止日到期，請優先處理以下訂單</div>
+    <div class="today-banner-count" id="today-banner-count"></div>
+  </div>
+
+  <!-- TABLE VIEW -->
+  <div class="table-view" id="tv">
+    <div id="sections-root"></div>
+  </div>
+
+  <!-- KANBAN VIEW -->
+  <div class="kanban-wrap" id="kv">
+    <div class="kanban" id="kanban-root">
+      <div class="k-col" id="k-late">
+        <div class="k-col-head"><span class="k-col-icon">⚠️</span><span class="k-col-title">延遲未出</span><span class="k-col-cnt" id="kc-late">0</span></div>
+        <div class="k-body" id="kb-late"></div>
+      </div>
+      <div class="k-col" id="k-today">
+        <div class="k-col-head"><span class="k-col-icon">🔔</span><span class="k-col-title">今日截止</span><span class="k-col-cnt" id="kc-today">0</span></div>
+        <div class="k-body" id="kb-today"></div>
+      </div>
+      <div class="k-col" id="k-pending">
+        <div class="k-col-head"><span class="k-col-icon">📅</span><span class="k-col-title">排程中</span><span class="k-col-cnt" id="kc-pending">0</span></div>
+        <div class="k-body" id="kb-pending"></div>
+      </div>
+      <div class="k-col" id="k-done">
+        <div class="k-col-head"><span class="k-col-icon">✅</span><span class="k-col-title">已完成／取件</span><span class="k-col-cnt" id="kc-done">0</span></div>
+        <div class="k-body" id="kb-done"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL ─── -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="m-channel">—</div>
+        <div class="modal-sub" id="m-id">—</div>
+      </div>
+      <div class="modal-x" onclick="closeModal()">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="mf"><div class="mf-label">通路</div><div class="mf-val" id="m-ch2">—</div></div>
+      <div class="mf"><div class="mf-label">物流類型</div><div class="mf-val" id="m-ltype">—</div></div>
+      <div class="mf"><div class="mf-label">收貨物流商</div><div class="mf-val" id="m-carrier">—</div></div>
+      <div class="mf"><div class="mf-label">數量 / 單位</div><div class="mf-val mono" id="m-qty">—</div></div>
+      <div class="mf"><div class="mf-label">製單日期</div><div class="mf-val mono" id="m-created">—</div></div>
+      <div class="mf"><div class="mf-label">訂單日期</div><div class="mf-val mono" id="m-odate">—</div></div>
+      <div class="mf"><div class="mf-label">最慢出貨日</div><div class="mf-val mono" id="m-due">—</div></div>
+      <div class="mf"><div class="mf-label">實際出貨日</div><div class="mf-val mono" id="m-shipped">—</div></div>
+      <div class="mf"><div class="mf-label">負責人員</div><div class="mf-val" id="m-owner">—</div></div>
+      <div class="mf"><div class="mf-label">優先級</div><div class="mf-val" id="m-pri">—</div></div>
+      <div class="mf"><div class="mf-label">完成</div><div class="mf-val" id="m-done">—</div></div>
+      <div class="mf"><div class="mf-label">已取件</div><div class="mf-val" id="m-pick">—</div></div>
+      <div class="mf full"><div class="mf-label">備註</div><div class="mf-val" id="m-note" style="white-space:pre-wrap;color:var(--ink3)">—</div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-done" id="m-btn-done" onclick="toggleField('completed')">✅ 標記完成</button>
+      <button class="btn btn-pick" id="m-btn-pick" onclick="toggleField('picked_up')">🚛 標記已取件</button>
+      <button class="btn btn-outline" onclick="closeModal()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// DATA  (替換 loadData() 即可接 Google Sheets)
+// ════════════════════════════════════════
+const TODAY = new Date().toISOString().split('T')[0];
+
+function d(offset) {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + offset);
+  return dt.toISOString().split('T')[0];
+}
+
+let DATA = [
+  { id:'1', created_date:'0522', channel:'官網', logistics_type:'宅配',   carrier:'黑貓',      quantity:94,   unit:'件', order_date:'5/20', ship_due_date:d(0),  actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:true,  notes:'' },
+  { id:'2', created_date:'0518', channel:'官網', logistics_type:'超商',   carrier:'速遞',      quantity:84,   unit:'件', order_date:'5/12-18', ship_due_date:d(0),  actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:false, notes:'' },
+  { id:'3', created_date:'0521', channel:'官網', logistics_type:'超商',   carrier:'速遞',      quantity:89,   unit:'件', order_date:'5/20',   ship_due_date:d(-1), actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:false, notes:'' },
+  { id:'4', created_date:'0521', channel:'官網', logistics_type:'宅配',   carrier:'黑貓',      quantity:83,   unit:'件', order_date:'5/20',   ship_due_date:d(-2), actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:false, notes:'' },
+  { id:'5', created_date:'0521', channel:'官網', logistics_type:'宅配',   carrier:'黑貓',      quantity:80,   unit:'件', order_date:'5/20',   ship_due_date:d(2),  actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:false, notes:'' },
+  { id:'6', created_date:'0521', channel:'官網', logistics_type:'宅+順',  carrier:'黑+順',     quantity:79,   unit:'件', order_date:'5/21',   ship_due_date:d(2),  actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:false, notes:'' },
+  { id:'7', created_date:'0521', channel:'官',   logistics_type:'超商',   carrier:'速遞',      quantity:82,   unit:'件', order_date:'5/20-21',ship_due_date:d(0),  actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:false, notes:'客單×11(5/25)完 😊😊' },
+  { id:'8', created_date:'0521', channel:'官',   logistics_type:'宅+超',  carrier:'黑+速',     quantity:76,   unit:'件', order_date:'5/21',   ship_due_date:d(3),  actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:false, notes:'' },
+  { id:'9', created_date:'0525', channel:'醖友', logistics_type:'收貨/速遞', carrier:'速遞超通', quantity:189,  unit:'件', order_date:'5/22-25',ship_due_date:d(0),  actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:true,  notes:'通×3未收' },
+  { id:'10',created_date:'0514', channel:'醖酒', logistics_type:'豆',     carrier:'黑貓',      quantity:8,    unit:'箱', order_date:'',       ship_due_date:d(3),  actual_ship_date:'',   completed:true,  picked_up:false, owner:'',    priority:false, notes:'' },
+  { id:'11',created_date:'0518', channel:'醖酒', logistics_type:'豆',     carrier:'黑貓',      quantity:3,    unit:'箱', order_date:'',       ship_due_date:d(4),  actual_ship_date:'',   completed:true,  picked_up:false, owner:'',    priority:false, notes:'' },
+  { id:'12',created_date:'0522', channel:'醖(補)', logistics_type:'',     carrier:'',          quantity:1,    unit:'件', order_date:'',       ship_due_date:'',    actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:false, notes:'(2035)' },
+  { id:'13',created_date:'0525', channel:'醖酒11', logistics_type:'宅配', carrier:'黑貓箱',     quantity:5,    unit:'箱', order_date:'',       ship_due_date:d(4),  actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:false, notes:'' },
+  { id:'14',created_date:'0525', channel:'Pinkoi', logistics_type:'',    carrier:'7-11+順豐',  quantity:2,    unit:'件', order_date:'',       ship_due_date:d(0),  actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:true,  notes:'5/25以內' },
+  { id:'15',created_date:'0525', channel:'公關品', logistics_type:'宅配', carrier:'黑貓',       quantity:1,    unit:'件', order_date:'',       ship_due_date:d(0),  actual_ship_date:'',   completed:false, picked_up:false, owner:'',    priority:false, notes:'' },
+];
+
+// ════════════════════════════════════════
+// Google Sheets 接入（解除以下註解）
+// ════════════════════════════════════════
+/*
+const SHEET_ID = 'YOUR_SHEET_ID';
+const API_KEY  = 'YOUR_API_KEY';
+
+async function fetchSheets() {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/Sheet1!A:R?key=${API_KEY}`;
+  const res = await fetch(url);
+  const json = await res.json();
+  const [header, ...rows] = json.values;
+  return rows.map(row => {
+    const o = {};
+    header.forEach((k,i) => o[k] = row[i] ?? '');
+    o.quantity  = parseInt(o.quantity) || 0;
+    o.completed = o.completed === 'TRUE';
+    o.picked_up = o.picked_up === 'TRUE';
+    o.priority  = o.priority  === 'TRUE';
+    return o;
+  });
+}
+*/
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbylhjJnYjCAyhkk94k8FfHhdKF4h7RxOqaDyOvYhXop2RF-dXboUd4t1E7tV3Wx8OLa/exec';
+
+async function loadData() {
+  showLoading(true);
+  try {
+    const res = await fetch(API_URL + '?action=list');
+    const json = await res.json();
+    if (json.success && Array.isArray(json.data)) {
+      DATA = json.data;
+    } else {
+      console.warn('API 回傳異常，使用本地資料', json);
+    }
+  } catch (err) {
+    console.error('載入失敗，使用本地資料', err);
+    showToast('⚠ 無法連線 Google Sheets，顯示本地資料');
+  }
+  showLoading(false);
+  populateFilters();
+  render();
+}
+
+async function saveField(id, field, value) {
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'update', id, field, value })
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error);
+    showToast('✅ 已同步到 Google Sheets');
+  } catch (err) {
+    console.error('儲存失敗', err);
+    showToast('⚠ 同步失敗，請重新整理');
+  }
+}
+
+function showLoading(on) {
+  document.getElementById('loading-bar').style.width = on ? '100%' : '0';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ════════════════════════════════════════
+// STATUS LOGIC
+// ════════════════════════════════════════
+function getStatus(item) {
+  if (item.picked_up) return 'picked';
+  if (item.completed) return 'done';
+  if (!item.ship_due_date) return 'pending';
+  if (item.ship_due_date < TODAY) return 'late';
+  if (item.ship_due_date === TODAY) return 'today';
+  return 'pending';
+}
+
+// ════════════════════════════════════════
+// FILTERS + RENDER
+// ════════════════════════════════════════
+function populateFilters() {
+  const channels = [...new Set(DATA.map(d => d.channel).filter(Boolean))].sort();
+  const owners   = [...new Set(DATA.map(d => d.owner).filter(Boolean))].sort();
+  const cs = document.getElementById('f-channel');
+  const os = document.getElementById('f-owner');
+  const pc = cs.value, po = os.value;
+  cs.innerHTML = '<option value="">全部</option>' + channels.map(c=>`<option value="${c}" ${c===pc?'selected':''}>${c}</option>`).join('');
+  os.innerHTML = '<option value="">全部</option>' + owners.map(o=>`<option value="${o}" ${o===po?'selected':''}>${o}</option>`).join('');
+}
+
+function filteredData() {
+  const ch = document.getElementById('f-channel').value;
+  const ow = document.getElementById('f-owner').value;
+  const st = document.getElementById('f-status').value;
+  return DATA.filter(d =>
+    (!ch || d.channel === ch) &&
+    (!ow || d.owner   === ow) &&
+    (!st || getStatus(d) === st)
+  );
+}
+
+function render() {
+  const data = filteredData();
+
+  // stats (always from full DATA)
+  const counts = {late:0,today:0,pending:0,done:0,picked:0};
+  let qtyDone=0, qtyPick=0;
+  DATA.forEach(d => {
+    const s = getStatus(d);
+    counts[s] = (counts[s]||0)+1;
+    if (s==='done'||s==='picked') qtyDone += (d.quantity||0);
+    if (s==='picked') qtyPick += (d.quantity||0);
+  });
+  document.getElementById('s-late').textContent    = counts.late||0;
+  document.getElementById('s-today').textContent   = counts.today||0;
+  document.getElementById('s-pending').textContent = counts.pending||0;
+  document.getElementById('s-done').textContent    = counts.done||0;
+  document.getElementById('s-picked').textContent  = counts.picked||0;
+  document.getElementById('s-qty-done').textContent= qtyDone;
+  document.getElementById('s-qty-pick').textContent= qtyPick;
+
+  // today banner
+  const todayCount = data.filter(d=>getStatus(d)==='today').length;
+  const lateCount  = data.filter(d=>getStatus(d)==='late').length;
+  const banner = document.getElementById('today-banner');
+  if (todayCount + lateCount > 0) {
+    banner.style.display = 'flex';
+    document.getElementById('today-banner-count').textContent =
+      `今日截止 ${todayCount} 筆 · 延遲 ${lateCount} 筆`;
+  } else {
+    banner.style.display = 'none';
+  }
+
+  renderTable(data);
+  renderKanban(data);
+}
+
+// ─── TABLE VIEW ───
+const SECTION_ORDER = [
+  { key:'late',    label:'延遲未出',  dot:'#e05c4a' },
+  { key:'today',   label:'今日截止',  dot:'#f4c430' },
+  { key:'pending', label:'排程中',    dot:'#7986cb' },
+  { key:'done',    label:'已完成',    dot:'#4caf7d' },
+  { key:'picked',  label:'已取件',    dot:'#aaa' },
+];
+
+function renderTable(data) {
+  const root = document.getElementById('sections-root');
+  const groups = {};
+  SECTION_ORDER.forEach(s => groups[s.key] = []);
+  data.forEach(d => {
+    const s = getStatus(d);
+    if (groups[s]) groups[s].push(d);
+  });
+
+  root.innerHTML = SECTION_ORDER.map(sec => {
+    const items = groups[sec.key];
+    if (!items.length) return '';
+    return `
+    <div class="section">
+      <div class="section-head">
+        <div class="section-dot" style="background:${sec.dot}"></div>
+        <div class="section-title">${sec.label}</div>
+        <div class="section-count">${items.length} 筆</div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>#</th>
+            <th>製單日期</th>
+            <th>通路</th>
+            <th>物流類型</th>
+            <th>收貨物流商</th>
+            <th class="num">數量</th>
+            <th>單位</th>
+            <th>最慢出貨日</th>
+            <th>人員</th>
+            <th class="center">完成</th>
+            <th class="center">已取</th>
+            <th>備註</th>
+          </tr></thead>
+          <tbody>
+            ${items.map(item => rowHTML(item, sec.key)).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function deadlineClass(item) {
+  const s = getStatus(item);
+  if (s==='late')  return 'deadline-late';
+  if (s==='today') return 'deadline-today';
+  return 'deadline-ok';
+}
+
+function rowHTML(item, secKey) {
+  const rowClass = {late:'row-danger',today:'row-urgent',done:'row-done',picked:'row-picked',pending:''}[secKey] || '';
+  const pri = item.priority ? `<span class="priority-star" title="急件">⭐</span> ` : '';
+  const dueDisplay = item.ship_due_date
+    ? `<span class="cell-deadline ${deadlineClass(item)}">${item.ship_due_date}</span>`
+    : '<span style="color:var(--ink4)">—</span>';
+
+  const avatarChar = item.owner ? item.owner[0] : '?';
+  const ownerCell = item.owner
+    ? `<div class="cell-owner"><div class="owner-avatar">${escHtml(avatarChar)}</div>${escHtml(item.owner)}</div>`
+    : '<span style="color:var(--ink4)">—</span>';
+
+  return `<tr class="${rowClass}" onclick="openModal('${escHtml(item.id)}')">
+    <td class="cell-id">${escHtml(item.id)}</td>
+    <td class="cell-date">${escHtml(item.created_date)}</td>
+    <td class="cell-channel">${pri}${escHtml(item.channel)}</td>
+    <td>${escHtml(item.logistics_type)}</td>
+    <td><span class="carrier-tag">${escHtml(item.carrier||'—')}</span></td>
+    <td class="cell-qty">${item.quantity}</td>
+    <td class="cell-unit">${escHtml(item.unit)}</td>
+    <td>${dueDisplay}</td>
+    <td>${ownerCell}</td>
+    <td class="center"><div class="chk-wrap"><div class="chk ${item.completed?'done-chk':''}" onclick="event.stopPropagation();quickToggle('${item.id}','completed')">${item.completed?'✓':''}</div></div></td>
+    <td class="center"><div class="chk-wrap"><div class="chk ${item.picked_up?'pick-chk':''}" onclick="event.stopPropagation();quickToggle('${item.id}','picked_up')">${item.picked_up?'✓':''}</div></div></td>
+    <td class="cell-note" title="${escHtml(item.notes)}">${escHtml(item.notes)||'—'}</td>
+  </tr>`;
+}
+
+// ─── KANBAN VIEW ───
+function renderKanban(data) {
+  const groups = {late:[],today:[],pending:[],done:[]};
+  data.forEach(d => {
+    const s = getStatus(d);
+    if (s==='picked'||s==='done') groups.done.push(d);
+    else if (groups[s]) groups[s].push(d);
+  });
+  ['late','today','pending','done'].forEach(k => {
+    document.getElementById('kc-'+k).textContent = groups[k].length;
+    const body = document.getElementById('kb-'+k);
+    if (!groups[k].length) {
+      body.innerHTML = '<div class="empty"><span>—</span>無項目</div>';
+      return;
+    }
+    body.innerHTML = groups[k].map(item => {
+      const s = getStatus(item);
+      const cls = {late:'k-danger',today:'k-urgent',done:'k-done',picked:'k-picked',pending:'k-normal'}[s]||'k-normal';
+      const dlCls = s==='late'?'late':s==='today'?'today':'';
+      return `<div class="k-card ${cls}" onclick="openModal('${escHtml(item.id)}')">
+        <div class="k-top">
+          <div><div class="k-channel">${item.priority?'⭐ ':''}${escHtml(item.channel)}</div><div class="k-id">#${escHtml(item.id)} · ${escHtml(item.created_date)}</div></div>
+          ${item.ship_due_date?`<div class="k-deadline ${dlCls}">${item.ship_due_date}</div>`:''}
+        </div>
+        <div class="k-row">
+          <span class="k-tag">📦 ${item.quantity}${escHtml(item.unit)}</span>
+          ${item.carrier?`<span class="k-tag">🚛 ${escHtml(item.carrier)}</span>`:''}
+          ${item.logistics_type?`<span class="k-tag">${escHtml(item.logistics_type)}</span>`:''}
+        </div>
+        ${item.notes?`<div style="font-size:10px;color:var(--ink3);margin-top:6px;border-top:1px solid var(--line);padding-top:5px">${escHtml(item.notes)}</div>`:''}
+      </div>`;
+    }).join('');
+  });
+}
+
+// ─── VIEW SWITCH ───
+function switchView(v) {
+  document.getElementById('tv').classList.toggle('hidden', v==='kanban');
+  document.getElementById('kv').classList.toggle('visible', v==='kanban');
+  document.getElementById('btn-table').classList.toggle('active', v==='table');
+  document.getElementById('btn-kanban').classList.toggle('active', v==='kanban');
+}
+
+// ─── QUICK TOGGLE ───
+let activeId = null;
+function quickToggle(id, field) {
+  const item = DATA.find(d=>d.id===id);
+  if (!item) return;
+  item[field] = !item[field];
+  saveField(id, field, item[field]); // 同步到 Google Sheets
+  render();
+}
+
+// ─── MODAL ───
+function openModal(id) {
+  const item = DATA.find(d=>d.id===id);
+  if (!item) return;
+  activeId = id;
+  const s = getStatus(item);
+  const sLabel = {late:'⚠ 延遲',today:'🔔 今日截止',pending:'📅 排程中',done:'✅ 已完成',picked:'🚛 已取件'}[s]||s;
+
+  document.getElementById('m-channel').textContent  = item.channel || '—';
+  document.getElementById('m-id').textContent       = `#${item.id} · 狀態：${sLabel}`;
+  document.getElementById('m-ch2').textContent      = item.channel || '—';
+  document.getElementById('m-ltype').textContent    = item.logistics_type || '—';
+  document.getElementById('m-carrier').textContent  = item.carrier || '—';
+  document.getElementById('m-qty').textContent      = `${item.quantity} ${item.unit}`;
+  document.getElementById('m-created').textContent  = item.created_date || '—';
+  document.getElementById('m-odate').textContent    = item.order_date || '—';
+  document.getElementById('m-due').textContent      = item.ship_due_date || '—';
+  document.getElementById('m-shipped').textContent  = item.actual_ship_date || '尚未出貨';
+  document.getElementById('m-owner').textContent    = item.owner || '—';
+  document.getElementById('m-pri').textContent      = item.priority ? '⭐ 急件優先' : '一般';
+  document.getElementById('m-done').textContent     = item.completed ? '✅ 是' : '❌ 否';
+  document.getElementById('m-pick').textContent     = item.picked_up ? '✅ 是' : '❌ 否';
+  document.getElementById('m-note').textContent     = item.notes || '（無備註）';
+
+  const btnDone = document.getElementById('m-btn-done');
+  const btnPick = document.getElementById('m-btn-pick');
+  btnDone.textContent = item.completed ? '↩ 取消完成' : '✅ 標記完成';
+  btnPick.textContent = item.picked_up ? '↩ 取消取件' : '🚛 標記已取件';
+
+  document.getElementById('overlay').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+
+function toggleField(field) {
+  if (!activeId) return;
+  quickToggle(activeId, field);
+  openModal(activeId); // refresh modal
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('overlay')) return;
+  document.getElementById('overlay').classList.remove('on');
+  document.body.style.overflow = '';
+  activeId = null;
+}
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') { document.getElementById('overlay').classList.remove('on'); document.body.style.overflow=''; }
+});
+
+// ─── UTILS ───
+function escHtml(s) {
+  return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── TODAY LABEL ───
+(function() {
+  const now = new Date();
+  const label = `${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} (${['日','一','二','三','四','五','六'][now.getDay()]})`;
+  document.getElementById('today-label').textContent = label;
+})();
+
+// ─── INIT ───
+loadData();
+</script>
+</body>
+</html>
